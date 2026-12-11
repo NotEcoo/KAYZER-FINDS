@@ -132,17 +132,28 @@
 
   $('tabs').innerHTML = [['', 'Tout'], ['old-money', 'Old money'], ...CATEGORIES]
     .map(([id, label]) => `<button class="tab" type="button" role="tab" data-cat="${id}">${escapeHtml(label)}</button>`)
-    .join('');
+    .join('') + '<span class="tabs__ind" aria-hidden="true"></span>';
+
+  // Le trait sous l'onglet actif glisse d'un onglet à l'autre
+  function moveIndicator() {
+    const active = $('tabs').querySelector('.tab.is-active');
+    const indicator = $('tabs').querySelector('.tabs__ind');
+    if (!active || !indicator) return;
+    indicator.style.width = `${active.offsetWidth - 24}px`;
+    indicator.style.transform = `translateX(${active.offsetLeft + 12}px)`;
+  }
+  window.addEventListener('resize', moveIndicator);
+  document.fonts?.ready.then(moveIndicator);
 
   const arrowIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
 
-  function cardHtml(item) {
+  function cardHtml(item, position = 0) {
     let tag = '';
     if (item.k > 1) tag = `<span class="card__tag">${item.k}+ coloris</span>`;
     else if (item.v) tag = '<span class="card__tag">Variante</span>';
 
     return `
-      <a class="card" href="${escapeHtml(item.l)}" target="_blank" rel="noopener" aria-label="${escapeHtml(item.n)}, voir sur BBDBuy">
+      <a class="card" style="--i:${position}" href="${escapeHtml(item.l)}" target="_blank" rel="noopener" aria-label="${escapeHtml(item.n)}, voir sur BBDBuy">
         <div class="card__pic">
           ${imageTag(item) || '<span class="card__missing">Photo indisponible</span>'}
           ${tag}
@@ -165,7 +176,7 @@
 
   function renderMore() {
     if (shown >= results.length) return;
-    grid.insertAdjacentHTML('beforeend', results.slice(shown, shown + BATCH_SIZE).map(cardHtml).join(''));
+    grid.insertAdjacentHTML('beforeend', results.slice(shown, shown + BATCH_SIZE).map((item, i) => cardHtml(item, i)).join(''));
     shown = Math.min(shown + BATCH_SIZE, results.length);
     $('more').hidden = shown >= results.length;
   }
@@ -239,6 +250,7 @@
       }
     });
 
+    moveIndicator();
     if (updateHash) history.replaceState(null, '', cat ? `#${cat}` : location.pathname + location.search);
     renderSubs();
     renderBrandOptions();

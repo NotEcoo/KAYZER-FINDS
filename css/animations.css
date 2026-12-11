@@ -2,22 +2,27 @@
    Animations — toutes désactivées si l'utilisateur réduit les mouvements
    ========================================================================== */
 
-/* Hero : les lignes du titre montent l'une après l'autre */
-.hero__title .line > span { animation: line-up .9s var(--ease) both; }
-.hero__title .line:nth-child(2) > span { animation-delay: .08s; }
-.hero__title .line:nth-child(3) > span { animation-delay: .16s; }
-.hero__lead, .hero__ctas, .stats { animation: fade-up .8s var(--ease) both; }
-.hero__lead { animation-delay: .28s; }
-.hero__ctas { animation-delay: .36s; }
-.stats { animation-delay: .44s; }
+/* Écran d'ouverture : le logo monte, puis le rideau se lève */
+.intro-on, .intro-played { --intro-delay: .9s; }
+.intro-on .intro { animation: curtain .7s var(--ease) .75s forwards; }
+.intro-on .intro__logo > span { animation: line-up .7s var(--ease) both; }
+@keyframes curtain { to { transform: translateY(-100%); } }
 
-.mosaic__item { animation: tile-in .9s var(--ease) both; }
-.mosaic__item:nth-child(1) { animation-delay: .15s; }
-.mosaic__item:nth-child(2) { animation-delay: .22s; }
-.mosaic__item:nth-child(3) { animation-delay: .29s; }
-.mosaic__item:nth-child(4) { animation-delay: .36s; }
-.mosaic__item:nth-child(5) { animation-delay: .43s; }
-.mosaic__item:nth-child(6) { animation-delay: .5s; }
+/* Hero : les lignes du titre montent l'une après l'autre */
+.hero__title .line > span { animation: line-up .9s var(--ease) both; animation-delay: var(--intro-delay, 0s); }
+.hero__title .line:nth-child(2) > span { animation-delay: calc(var(--intro-delay, 0s) + .08s); }
+.hero__title .line:nth-child(3) > span { animation-delay: calc(var(--intro-delay, 0s) + .16s); }
+.hero__lead, .hero__ctas, .stats { animation: fade-up .8s var(--ease) both; }
+.hero__lead { animation-delay: calc(var(--intro-delay, 0s) + .28s); }
+.hero__ctas { animation-delay: calc(var(--intro-delay, 0s) + .36s); }
+.stats { animation-delay: calc(var(--intro-delay, 0s) + .44s); }
+
+.mosaic__item { animation: tile-in .9s var(--ease) both; animation-delay: calc(var(--intro-delay, 0s) + .15s + var(--n, 0) * .07s); }
+.mosaic__item:nth-child(2) { --n: 1; }
+.mosaic__item:nth-child(3) { --n: 2; }
+.mosaic__item:nth-child(4) { --n: 3; }
+.mosaic__item:nth-child(5) { --n: 4; }
+.mosaic__item:nth-child(6) { --n: 5; }
 
 @keyframes line-up { from { transform: translateY(105%); } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(14px); } }
@@ -27,8 +32,8 @@
 .card__pic img, .mosaic__item img, .tile img, .feature__thumbs img { opacity: 0; }
 .card__pic img.is-loaded, .mosaic__item img.is-loaded, .tile img.is-loaded, .feature__thumbs img.is-loaded { opacity: 1; }
 
-/* Cartes ajoutées au catalogue */
-.card { animation: fade-up .5s var(--ease) both; }
+/* Cartes du catalogue : elles arrivent en cascade */
+.card { animation: fade-up .55s var(--ease) both; animation-delay: calc(min(var(--i, 0), 12) * 35ms); }
 
 /* Bandeau des marques qui défile en continu */
 .ticker__track { animation: ticker 60s linear infinite; }
@@ -44,12 +49,21 @@
 }
 .js .reveal.is-in,
 .js .reveal-group.is-in > * { opacity: 1; transform: none; }
-.js .reveal-group.is-in > :nth-child(2) { transition-delay: .08s; }
-.js .reveal-group.is-in > :nth-child(3) { transition-delay: .16s; }
-.js .reveal-group.is-in > :nth-child(4) { transition-delay: .24s; }
-.js .reveal-group.is-in > :nth-child(5) { transition-delay: .32s; }
-.js .reveal-group.is-in > :nth-child(6) { transition-delay: .4s; }
-.js .reveal-group.is-in > :nth-child(n+7) { transition-delay: .48s; }
+.js .reveal-group.is-in > :nth-child(2) { transition-delay: .06s; }
+.js .reveal-group.is-in > :nth-child(3) { transition-delay: .12s; }
+.js .reveal-group.is-in > :nth-child(4) { transition-delay: .18s; }
+.js .reveal-group.is-in > :nth-child(5) { transition-delay: .24s; }
+.js .reveal-group.is-in > :nth-child(6) { transition-delay: .3s; }
+.js .reveal-group.is-in > :nth-child(n+7) { transition-delay: .36s; }
+
+/* Titres de section : les mots montent un par un */
+.split .word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.split .word > span { display: inline-block; transform: translateY(105%); transition: transform .8s var(--ease); transition-delay: calc(var(--w) * 45ms + .1s); }
+.is-in .split .word > span { transform: none; }
+
+/* Changement de thème : cercle qui s'ouvre depuis le bouton (js/theme.js) */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -58,6 +72,9 @@
     scroll-behavior: auto !important;
   }
   .js .reveal, .js .reveal-group > * { opacity: 1; transform: none; }
+  .split .word > span { transform: none; }
+  .intro-on .intro { display: none; }
   .ticker { overflow-x: auto; }
   .mosaic__item img { --parallax: -6%; }
+  .progress { display: none; }
 }

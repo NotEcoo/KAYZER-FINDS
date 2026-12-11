@@ -14,7 +14,8 @@
 
 @media (max-width: 860px) {
   .nav, .head__cta { display: none; }
-  .burger { display: block; }
+  .theme-toggle { margin-left: auto; }
+  .burger { display: block; margin-left: 0; }
 
   .hero__grid { grid-template-columns: 1fr; }
   .mosaic { order: -1; }

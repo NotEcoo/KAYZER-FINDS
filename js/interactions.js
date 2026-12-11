@@ -8,11 +8,14 @@
   const burger = document.getElementById('burger');
   const sheet = document.getElementById('sheet');
   const copyButton = document.getElementById('copyCode');
+  const progress = document.getElementById('progress');
   const INVITE_CODE = 'FJ9whE';
 
   // En-tête et bouton « haut de page » selon le scroll
   let ticking = false;
   function onScroll() {
+    const scrollable = document.documentElement.scrollHeight - innerHeight;
+    progress.style.transform = `scaleX(${scrollable > 0 ? scrollY / scrollable : 0})`;
     header.classList.toggle('is-scrolled', scrollY > 40);
     toTop.classList.toggle('is-visible', scrollY > 1200);
     ticking = false;
