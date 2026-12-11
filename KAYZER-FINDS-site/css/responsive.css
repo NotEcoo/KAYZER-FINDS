@@ -1,0 +1,69 @@
+/* ==========================================================================
+   Responsive — du grand écran au petit smartphone
+   ========================================================================== */
+
+@media (min-width: 1440px) {
+  :root { --wrap: 1320px; }
+}
+
+@media (max-width: 1024px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .foot__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .foot__about { grid-column: 1 / -1; }
+}
+
+@media (max-width: 860px) {
+  .nav, .head__cta { display: none; }
+  .burger { display: block; }
+
+  .hero__grid { grid-template-columns: 1fr; }
+  .mosaic { order: -1; }
+  .mosaic__item:nth-child(n+4) { display: none; }
+  .mosaic__item:nth-child(2) { margin: 0; }
+
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .filters { grid-template-columns: 1fr; }
+  .subs {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter);
+  }
+  .subs::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+  .controls { flex-wrap: wrap; }
+  .search { flex: 1 1 100%; }
+  .search input { width: 100%; }
+  .select { flex: 1; max-width: none; }
+
+  .steps { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 10px; }
+  .card__name { font-size: 13.5px; }
+  .mosaic__label { left: 8px; bottom: 8px; padding: 3px 8px; font-size: 11px; }
+  .card__price span { display: block; margin: 0; }
+  .ticker__item { padding: 14px 20px; font-size: 17px; }
+  .foot__grid { grid-template-columns: 1fr; gap: 28px; }
+}
+
+@media (max-width: 520px) {
+  .tiles {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin-inline: calc(var(--gutter) * -1); padding: 0 var(--gutter) 4px; scroll-padding-inline: var(--gutter);
+  }
+  .tiles::-webkit-scrollbar { display: none; }
+  .tile { flex: 0 0 78%; scroll-snap-align: start; grid-template-columns: minmax(0, 1fr) 72px; padding: 12px 12px 12px 16px; }
+  .tile img { width: 72px; height: 72px; }
+  .tile__name { font-size: 16px; }
+  .hero__ctas .btn { flex: 1 1 100%; }
+  .stats dd { font-size: 24px; }
+  .step { padding: 20px 18px 22px 66px; }
+  .step::before { left: 16px; top: 18px; }
+}
+
+@media (max-width: 360px) {
+  .logo { font-size: 17px; }
+  .grid { gap: 18px 8px; }
+  .card__go { display: none; }
+}
