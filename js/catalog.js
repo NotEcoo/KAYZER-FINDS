@@ -48,7 +48,11 @@
     ? `<img src="${escapeHtml(item.i)}" alt="${escapeHtml(item.n)}" ${extra} decoding="async" referrerpolicy="no-referrer">`
     : '';
 
+  const euroFr = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+
+  // Les articles du fichier Excel ont un prix en $ (et ¥), ceux de la liste Boonbuy en €
   const priceHtml = item => {
+    if (item.e != null) return euroFr.format(item.e);
     if (item.u == null) return '';
     const yuan = item.y != null ? `<span>¥${numberFr.format(item.y)}</span>` : '';
     return `$${item.u.toFixed(2)}${yuan}`;
@@ -211,13 +215,14 @@
       && (!state.brand || item.b === state.brand)
       && words.every(word => item.searchKey.includes(word)));
 
-    // Les articles sans prix restent à la fin, quel que soit le tri
-    const price = item => item.u ?? null;
+    // Les articles sans prix restent à la fin, quel que soit le tri.
+    // $ et € sont comparés tels quels : l'ordre reste juste à quelques pour cent près.
+    const price = item => item.u ?? item.e ?? null;
     if (state.sort) {
       const direction = state.sort === 'asc' ? 1 : -1;
       results.sort((a, b) => {
         if (price(a) === null || price(b) === null) return (price(a) === null) - (price(b) === null);
-        return (a.u - b.u) * direction || a.index - b.index;
+        return (price(a) - price(b)) * direction || a.index - b.index;
       });
     }
 
