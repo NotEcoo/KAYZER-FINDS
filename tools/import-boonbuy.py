@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Importe les articles de la liste Boonbuy dans le site.
+Importe les articles des listes Boonbuy dans le site.
 
-Entrée : boonbuy-import.ndjson (une ligne JSON par article : onglet, nom, prix,
+Entrée : un ou plusieurs fichiers .ndjson (une ligne JSON par article : onglet, nom, prix,
 identifiant Weidian, photo en data:image/webp). Sortie :
     js/data-boonbuy.js          articles ajoutés au catalogue
     assets/products/<id>.webp   photos
@@ -11,7 +11,7 @@ Les liens Boonbuy sont remplacés par des liens BBDBuy avec le code FJ9whE.
 Les articles déjà présents dans js/data.js (même identifiant Weidian) sont ignorés.
 
 Utilisation :
-    python tools/import-boonbuy.py chemin/vers/boonbuy-import.ndjson
+    python tools/import-boonbuy.py liste1.ndjson [liste2.ndjson ...]
 """
 import base64
 import importlib.util
@@ -48,7 +48,11 @@ SHEET_DEFAULT = {
     "Pull et tshirt": "hauts", "Sweat et ensembles": "sweats", "doudounes": "vestes",
     "pantalons": "bas", "Accesoires": "accessoires", "Electronic": "tech",
     "autres": "accessoires", "Produits approuvés": "accessoires",
+    "SHOES": "chaussures", "T-shirt and shorts": "hauts", "FOOTBALL NBA": "hauts",
+    "Coats and Jackets": "vestes", "Hoodies and Pants": "sweats", "Accessories": "accessoires",
+    "HOT SALE": "accessoires",
 }
+JERSEY_SHEETS = {"Maillots", "FOOTBALL NBA"}
 
 
 def clean_name(raw):
@@ -61,23 +65,30 @@ def clean_name(raw):
     name = re.sub(r"\[[^\]]*\]", "", name)
     name = re.sub(r"\(?\b(all|toutes? les) (colou?rs?|models?|couleurs?)\b\)?", "", name, flags=re.I)
     name = re.sub(r"!+|\bbest batch\b|\bplume\b", "", name, flags=re.I)
+    name = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", "", name)
     name = re.sub(r"\(\s*\)", "", name)
     name = re.sub(r"\s+", " ", name).strip(" -·,|")
     return (name[:1].upper() + name[1:]) if name else name, colourways
 
 
 def parse_price(text):
-    amount = re.search(r"(\d+(?:[.,]\d+)?)", text.replace(" ", ""))
-    if not amount:
+    """Renvoie (prix en $, prix en €). Formats vus : « 40,0€ », « $10,00 », « 59$ 51€ », « 52.96$ 51.86 »."""
+    to_float = lambda s: round(float(s.replace(",", ".")), 2)
+    compact = text.replace(" ", "")
+    euro = re.search(r"(\d+(?:[.,]\d+)?)€", compact)
+    if euro:
+        value = to_float(euro.group(1))
+        return (None, value) if value else (None, None)
+    numbers = re.findall(r"\d+(?:[.,]\d+)?", compact)
+    if not numbers or not to_float(numbers[0]):
         return None, None
-    value = round(float(amount.group(1).replace(",", ".")), 2)
-    if not value:
-        return None, None
-    return (value, None) if "$" in text else (None, value)
+    if "$" in compact and len(numbers) >= 2 and compact.index("$") < compact.index(numbers[1]):
+        return None, to_float(numbers[1])  # « X$ Y » : Y est le prix en euros
+    return (to_float(numbers[0]), None) if "$" in compact else (None, to_float(numbers[0]))
 
 
 def category_for(name, sheet):
-    if sheet == "Maillots":
+    if sheet in JERSEY_SHEETS:
         return "hauts"
     low = name.lower()
     if re.search(r"short sleeve|manches courtes", low):
@@ -89,8 +100,8 @@ def category_for(name, sheet):
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit("Utilisation : python tools/import-boonbuy.py boonbuy-import.ndjson")
+    if len(sys.argv) < 2:
+        sys.exit("Utilisation : python tools/import-boonbuy.py liste1.ndjson [liste2.ndjson ...]")
 
     existing = open(ROOT / "js" / "data.js", encoding="utf-8").read()
     known_ids = set(re.findall(r"/goods/WEIDIAN/(\d+)", existing))
@@ -99,8 +110,8 @@ def main():
     images_dir.mkdir(parents=True, exist_ok=True)
 
     items, skipped = [], 0
-    for line in open(sys.argv[1], encoding="utf-8"):
-        row = json.loads(line)
+    rows = (json.loads(line) for path in sys.argv[1:] for line in open(path, encoding="utf-8"))
+    for row in rows:
         item_id = row["id"]
         if item_id in known_ids:
             skipped += 1
@@ -110,9 +121,9 @@ def main():
         name, colourways = clean_name(row["n"])
         if not name:
             continue
-        cat = "hauts" if row["g"] == "Maillots" else category_for(name, row["g"])
+        cat = category_for(name, row["g"])
         low = name.lower()
-        sub = "Maillots" if row["g"] == "Maillots" else next(
+        sub = "Maillots" if row["g"] in JERSEY_SHEETS else next(
             label for label, rx in rules.SUB[cat] if rx == "" or re.search(rx, low))
         hits = [(m.start(), brand) for brand, rx in rules.BRANDS for m in [re.search(rx, low)] if m]
         brand = min(hits)[1] if hits else ""
