@@ -4,8 +4,6 @@
    ========================================================================== */
 
 (() => {
-  const items = window.KAYZER_ITEMS || [];
-
   const CATEGORIES = [
     ['chaussures', 'Chaussures'],
     ['sweats', 'Sweats & hoodies'],
@@ -13,14 +11,76 @@
     ['vestes', 'Vestes & doudounes'],
     ['bas', 'Pantalons & shorts'],
     ['accessoires', 'Sacs & accessoires'],
-    ['bijoux', 'Bijoux, montres & parfums'],
-    ['enfants', 'Enfants'],
-    ['tech', 'Tech']
+    ['bijoux', 'Bijoux, montres & parfums']
   ];
-  // Sélections transversales (plusieurs catégories), marquées dans les données
-  const COLLECTIONS = {
-    'old-money': { label: 'Old money', test: item => item.o === 1 }
+  const categoryLabel = Object.fromEntries(CATEGORIES);
+
+  // Les catégories retirées du site (enfants, tech) restent dans les données mais ne sont plus affichées
+  const items = (window.KAYZER_ITEMS || []).filter(item => categoryLabel[item.c]);
+
+  // Prix comparable en euros (les articles de l'Excel sont en $)
+  const USD_TO_EUR = 0.9;
+  const euroPrice = item => item.e ?? (item.u != null ? item.u * USD_TO_EUR : null);
+
+  // Prix médian par type d'article : sert à repérer les bons plans
+  const median = values => {
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = sorted.length >> 1;
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   };
+  const pricesByType = {};
+  items.forEach(item => {
+    const price = euroPrice(item);
+    if (price != null) (pricesByType[item.s] ||= []).push(price);
+  });
+  const medianByType = Object.fromEntries(Object.entries(pricesByType).map(([type, prices]) => [type, median(prices)]));
+
+  const RESALE_BRANDS = new Set([
+    'Nike', 'Jordan', 'Adidas', 'New Balance', 'Asics', 'UGG', 'Timberland',
+    'Ralph Lauren', 'Lacoste', 'Stone Island', 'Moncler', 'Canada Goose', 'The North Face', "Arc'teryx",
+    'Fear of God Essentials', 'Corteiz', 'Trapstar', 'Stüssy', 'Supreme', 'Palace', 'Bape', 'Carhartt',
+    'Hellstar', 'Sp5der', 'Denim Tears', 'Represent', 'Chrome Hearts'
+  ]);
+  const STREET_BRANDS = new Set(['Corteiz', 'Trapstar', 'Stüssy', 'Hellstar', 'Sp5der', 'Denim Tears', 'Represent', 'Gallery Dept', 'Broken Planet']);
+  const OUTDOOR_BRANDS = new Set(["Arc'teryx", 'The North Face', 'Salomon', 'Canada Goose', 'Patagonia']);
+  const RUNNING_BRANDS = new Set(['Asics', 'New Balance', 'Hoka', 'Salomon', 'On']);
+  const RUNNING_MODELS = /\b(gel|9060|1906r?|2002r?|530|990|vomero|pegasus|zoom|cloud\w*|xt-?6|ultraboost|adizero|air max|tn|shox|p-6000|vapormax|running)\b/i;
+
+  // Sélections transversales : un article peut être dans plusieurs
+  const COLLECTIONS = {
+    'old-money': {
+      label: 'Old money',
+      test: item => item.o === 1
+    },
+    'bons-plans': {
+      label: 'Bons plans revente',
+      blurb: 'Marques qui se revendent bien, à un prix nettement sous la moyenne de leur type.',
+      // Au moins 40 % moins cher que le prix médian des articles du même type
+      test: item => {
+        const price = euroPrice(item);
+        return RESALE_BRANDS.has(item.b) && price != null && Boolean(item.i) && price <= medianByType[item.s] * 0.6;
+      }
+    },
+    running: {
+      label: 'Running',
+      blurb: 'Air Max, TN, New Balance 9060 et 1906, Asics Gel, Hoka : les runnings du moment.',
+      test: item => item.c === 'chaussures'
+        ? RUNNING_BRANDS.has(item.b) || RUNNING_MODELS.test(item.n)
+        : /\brunning\b/i.test(item.n)
+    },
+    streetwear: {
+      label: 'Streetwear du moment',
+      blurb: 'Corteiz, Trapstar, Hellstar, Sp5der, Denim Tears, Stüssy…',
+      test: item => STREET_BRANDS.has(item.b) || /\b(corteiz|crtz|trapstar|syna)\b/i.test(item.n)
+    },
+    outdoor: {
+      label: 'Outdoor & gorpcore',
+      blurb: "Arc'teryx, The North Face, Canada Goose, Salomon : technique et très demandé.",
+      test: item => OUTDOOR_BRANDS.has(item.b) || /arc.?teryx|north face|salomon|patagonia/i.test(item.n)
+    }
+  };
+  const PICKS = ['bons-plans', 'running', 'streetwear', 'outdoor'];
+  const collectionEntries = Object.entries(COLLECTIONS).map(([id, c]) => [id, c.label]);
   const OLD_MONEY_PICKS = ['Polos', 'Pulls & mailles', 'Mocassins', 'Vestes'];
   const HERO_PICKS = [
     ['chaussures', 'Nike'],
@@ -33,7 +93,6 @@
   const BATCH_SIZE = 36;
   const TICKER_BRANDS = 18;
 
-  const categoryLabel = Object.fromEntries(CATEGORIES);
   const filterLabel = { ...categoryLabel, ...Object.fromEntries(Object.entries(COLLECTIONS).map(([id, c]) => [id, c.label])) };
   const numberFr = new Intl.NumberFormat('fr-FR');
   const $ = id => document.getElementById(id);
@@ -65,7 +124,8 @@
 
   items.forEach((item, index) => {
     item.index = index;
-    item.searchKey = normalize([item.n, item.b, item.s, categoryLabel[item.c], item.o ? 'old money' : ''].join(' '));
+    item.sets = Object.keys(COLLECTIONS).filter(id => COLLECTIONS[id].test(item));
+    item.searchKey = normalize([item.n, item.b, item.s, categoryLabel[item.c], ...item.sets.map(id => COLLECTIONS[id].label)].join(' '));
   });
 
   /* Hero, chiffres, marques, catégories --------------------------------- */
@@ -106,6 +166,28 @@
         </span>
         ${cover ? imageTag(cover) : ''}
       </button>`;
+  }).join('') + `
+      <button class="tile tile--all" type="button" data-cat="">
+        <span>
+          <span class="tile__name">Tout le catalogue</span>
+          <span class="tile__count">${numberFr.format(items.length)} articles</span>
+        </span>
+        <span class="tile__arrow" aria-hidden="true">→</span>
+      </button>`;
+
+  $('picks').classList.add('reveal-group');
+  $('picks').innerHTML = PICKS.map(id => {
+    const inSet = items.filter(item => item.sets.includes(id));
+    const cover = inSet.find(item => item.i && item.c === 'chaussures') || inSet.find(item => item.i);
+    return `
+      <button class="pick" type="button" data-cat="${id}">
+        ${cover ? imageTag(cover) : ''}
+        <span class="pick__body">
+          <span class="pick__count">${numberFr.format(inSet.length)} articles</span>
+          <span class="pick__name">${escapeHtml(COLLECTIONS[id].label)}</span>
+          <span class="pick__blurb">${escapeHtml(COLLECTIONS[id].blurb)}</span>
+        </span>
+      </button>`;
   }).join('');
 
   const oldMoney = items.filter(COLLECTIONS['old-money'].test);
@@ -123,7 +205,7 @@
       ${oldMoneyThumbs.map(item => `<a href="${escapeHtml(item.l)}" target="_blank" rel="noopener">${imageTag(item)}<span>${escapeHtml(item.s)}</span></a>`).join('')}
     </div>`;
 
-  $('footCats').innerHTML = [['old-money', 'Old money'], ...CATEGORIES]
+  $('footCats').innerHTML = [...collectionEntries, ...CATEGORIES]
     .map(([id, label]) => `<li><a href="#${id}">${escapeHtml(label)}</a></li>`)
     .join('');
 
@@ -134,7 +216,7 @@
   let results = [];
   let shown = 0;
 
-  $('tabs').innerHTML = [['', 'Tout'], ['old-money', 'Old money'], ...CATEGORIES]
+  $('tabs').innerHTML = [['', 'Tout'], ...collectionEntries, ...CATEGORIES]
     .map(([id, label]) => `<button class="tab" type="button" role="tab" data-cat="${id}">${escapeHtml(label)}</button>`)
     .join('') + '<span class="tabs__ind" aria-hidden="true"></span>';
 
@@ -173,8 +255,7 @@
 
   const matchesCategory = item => {
     if (!state.cat) return true;
-    const collection = COLLECTIONS[state.cat];
-    return collection ? collection.test(item) : item.c === state.cat;
+    return COLLECTIONS[state.cat] ? item.sets.includes(state.cat) : item.c === state.cat;
   };
   const matchesSub = item => !state.sub || item.s === state.sub;
 
@@ -285,6 +366,11 @@
   $('tiles').addEventListener('click', event => {
     const tile = event.target.closest('.tile');
     if (tile) setCategory(tile.dataset.cat, { scroll: true });
+  });
+
+  $('picks').addEventListener('click', event => {
+    const pick = event.target.closest('.pick');
+    if (pick) setCategory(pick.dataset.cat, { scroll: true });
   });
 
   $('feature').addEventListener('click', event => {

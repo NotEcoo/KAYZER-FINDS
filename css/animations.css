@@ -29,8 +29,8 @@
 @keyframes tile-in { from { opacity: 0; transform: translateY(18px) scale(.98); } }
 
 /* Images : fondu quand la photo est chargée */
-.card__pic img, .mosaic__item img, .tile img, .feature__thumbs img { opacity: 0; }
-.card__pic img.is-loaded, .mosaic__item img.is-loaded, .tile img.is-loaded, .feature__thumbs img.is-loaded { opacity: 1; }
+.card__pic img, .mosaic__item img, .tile img, .feature__thumbs img, .pick img { opacity: 0; }
+.card__pic img.is-loaded, .mosaic__item img.is-loaded, .tile img.is-loaded, .feature__thumbs img.is-loaded, .pick img.is-loaded { opacity: 1; }
 
 /* Cartes du catalogue : elles arrivent en cascade */
 .card { animation: fade-up .55s var(--ease) both; animation-delay: calc(min(var(--i, 0), 12) * 35ms); }
